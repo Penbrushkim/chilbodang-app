@@ -717,17 +717,17 @@
   .qty-stepper input { border: none; width: 34px; text-align: center; padding: 4px 0; font-size: 13px; }
   .btn-del { border: 1px solid var(--return-soft-border); background: var(--return-soft); color: var(--return); font-size: 12px; padding: 5px 10px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
 
-  /* 정상가 / 현금가 결과 글자색: 같은 파란 계열에서 정상가가 현금가보다 2단계(약 30%) 더 진하다.
-     (color-mix를 모르는 구형 브라우저는 앞줄의 고정 색을 쓴다) */
-  .price-details > span:nth-child(1), .list-total p:nth-of-type(1) { color: #1f4668; color: color-mix(in srgb, var(--details) 70%, black); }
-  .price-details > span:nth-child(2), .list-total p:nth-of-type(2) { color: #3f6c94; color: var(--details); }
-  /* 어두운 화면: 정상가는 기본 파랑, 현금가는 거기서 약 30% 밝게 (정상가가 더 짙은 관계는 그대로) */
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) .price-details > span:nth-child(1), :root:not([data-theme="light"]) .list-total p:nth-of-type(1) { color: #8fb8d9; color: var(--details); }
-    :root:not([data-theme="light"]) .price-details > span:nth-child(2), :root:not([data-theme="light"]) .list-total p:nth-of-type(2) { color: #b9d4e9; color: color-mix(in srgb, var(--details) 70%, white); }
-  }
-  :root[data-theme="dark"] .price-details > span:nth-child(1), :root[data-theme="dark"] .list-total p:nth-of-type(1) { color: #8fb8d9; color: var(--details); }
-  :root[data-theme="dark"] .price-details > span:nth-child(2), :root[data-theme="dark"] .list-total p:nth-of-type(2) { color: #b9d4e9; color: color-mix(in srgb, var(--details) 70%, white); }
+  /* 정상가 / 현금가 결과 글자색: 가격색 버튼(1 플럼, 2 앰버, 3 차콜)으로 바꾼다.
+     정상가는 현금가보다 약 2단계 더 진하다(어두운 화면에서는 두 색 모두 밝게 잡고 정상가가 더 짙은 관계를 유지). */
+  :root { --price-std: #6e0f47; --price-cash: #a3256f; }
+  :root[data-theme="light"][data-price="1"] { --price-std: #6e0f47; --price-cash: #a3256f; }
+  :root[data-theme="dark"][data-price="1"] { --price-std: #ff8cc6; --price-cash: #ffc4e2; }
+  :root[data-theme="light"][data-price="2"] { --price-std: #5e3300; --price-cash: #955000; }
+  :root[data-theme="dark"][data-price="2"] { --price-std: #ffa726; --price-cash: #ffd48a; }
+  :root[data-theme="light"][data-price="3"] { --price-std: #14182b; --price-cash: #4a5270; }
+  :root[data-theme="dark"][data-price="3"] { --price-std: #d2d6e6; --price-cash: #f2f4fb; }
+  .price-details > span:nth-child(1), .list-total p:nth-of-type(1) { color: var(--price-std); }
+  .price-details > span:nth-child(2), .list-total p:nth-of-type(2) { color: var(--price-cash); }
   .list-total { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 13px; }
   .list-total h3 { margin: 0 0 6px; font-size: 13px; color: var(--muted); }
   .list-total p { margin: 3px 0; font-family: var(--font-mono); }
@@ -969,6 +969,7 @@
   var state = {
     theme: safeGet('chilbo_theme') || 'light',
     colorVariant: safeGet('chilbo_colorVariant') || '5',
+    priceColor: safeGet('chilbo_priceColor') || '1',
     prices: Object.assign({}, initialPrices, loadJSON('chilbo_prices', {})),
     sheets: (function () {
       var saved = loadJSON('chilbo_sheets', null);
@@ -2147,8 +2148,18 @@
     if (state.theme === 'dark') root.setAttribute('data-theme', 'dark');
     else root.setAttribute('data-theme', 'light');
     root.setAttribute('data-variant', COLOR_VARIANTS[state.colorVariant] ? state.colorVariant : '1');
+    root.setAttribute('data-price', PRICE_COLORS[state.priceColor] ? state.priceColor : '1');
     var btn = document.getElementById('themeToggleBtn');
     if (btn) btn.textContent = state.theme === 'light' ? '🌙' : '☀️';
+  }
+  var PRICE_COLORS = { '1': '1 플럼(자주)', '2': '2 앰버(황토)', '3': '3 차콜(무채색)' };
+  function cyclePriceColor() {
+    var order = ['1', '2', '3'];
+    var idx = order.indexOf(PRICE_COLORS[state.priceColor] ? state.priceColor : '1');
+    state.priceColor = order[(idx + 1) % order.length];
+    safeSet('chilbo_priceColor', state.priceColor);
+    applyTheme();
+    showToast('가격색: ' + PRICE_COLORS[state.priceColor]);
   }
   function toggleTheme() {
     state.theme = state.theme === 'light' ? 'dark' : 'light';
@@ -2179,6 +2190,7 @@
         '<div class="head-left">' +
           '<button class="icon-btn" id="themeToggleBtn" title="테마 전환"></button>' +
           '<button class="btn btn-sm" id="colorVariantBtn" title="컬러 톤 변경">컬러변경</button>' +
+          '<button class="btn btn-sm" id="priceColorBtn" title="정상가/현금가 글자색 변경">가격색</button>' +
           '<div class="brand"><h1>칠 / 보 / 당</h1></div>' +
         '</div>' +
         '<div class="head-right">' +
@@ -2194,6 +2206,7 @@
 
     document.getElementById('themeToggleBtn').addEventListener('click', toggleTheme);
     document.getElementById('colorVariantBtn').addEventListener('click', cycleColorVariant);
+    document.getElementById('priceColorBtn').addEventListener('click', cyclePriceColor);
     document.getElementById('captureShareBtn').addEventListener('click', handleShare);
     applyTheme();
     renderTabs();
