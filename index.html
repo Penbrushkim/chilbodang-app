@@ -717,6 +717,17 @@
   .qty-stepper input { border: none; width: 34px; text-align: center; padding: 4px 0; font-size: 13px; }
   .btn-del { border: 1px solid var(--return-soft-border); background: var(--return-soft); color: var(--return); font-size: 12px; padding: 5px 10px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
 
+  /* 정상가 / 현금가 결과 글자색: 같은 파란 계열에서 정상가가 현금가보다 2단계(약 30%) 더 진하다.
+     (color-mix를 모르는 구형 브라우저는 앞줄의 고정 색을 쓴다) */
+  .price-details > span:nth-child(1), .list-total p:nth-of-type(1) { color: #1f4668; color: color-mix(in srgb, var(--details) 70%, black); }
+  .price-details > span:nth-child(2), .list-total p:nth-of-type(2) { color: #3f6c94; color: var(--details); }
+  /* 어두운 화면: 정상가는 기본 파랑, 현금가는 거기서 약 30% 밝게 (정상가가 더 짙은 관계는 그대로) */
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .price-details > span:nth-child(1), :root:not([data-theme="light"]) .list-total p:nth-of-type(1) { color: #8fb8d9; color: var(--details); }
+    :root:not([data-theme="light"]) .price-details > span:nth-child(2), :root:not([data-theme="light"]) .list-total p:nth-of-type(2) { color: #b9d4e9; color: color-mix(in srgb, var(--details) 70%, white); }
+  }
+  :root[data-theme="dark"] .price-details > span:nth-child(1), :root[data-theme="dark"] .list-total p:nth-of-type(1) { color: #8fb8d9; color: var(--details); }
+  :root[data-theme="dark"] .price-details > span:nth-child(2), :root[data-theme="dark"] .list-total p:nth-of-type(2) { color: #b9d4e9; color: color-mix(in srgb, var(--details) 70%, white); }
   .list-total { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 13px; }
   .list-total h3 { margin: 0 0 6px; font-size: 13px; color: var(--muted); }
   .list-total p { margin: 3px 0; font-family: var(--font-mono); }
@@ -1948,7 +1959,7 @@
 
   /* ---- purchase items ---- */
   function addPurchaseItem() {
-    activeSheet().purchaseItems.push({ id: uid(), content: 'k24', weightG: '', weightDon: '', deductionDon: '', isChecked: true });
+    activeSheet().purchaseItems.push({ id: uid(), content: 'k18', weightG: '', weightDon: '', deductionDon: '', isChecked: true });
     persistSheets();
     renderCalculatorTab();
     animateEnterLeft(lastOf('#purchaseTable tbody tr'));
@@ -2175,7 +2186,7 @@
             '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="10.5" x2="15.4" y2="6.5"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/></svg>' +
             '<span>공유하기</span>' +
           '</button>' +
-          '<div class="head-meta"><div>' + todayString() + '</div><div>V4.5.3</div></div>' +
+          '<div class="head-meta"><div>' + todayString() + '</div><div>V4.5.4</div></div>' +
         '</div>' +
       '</div>' +
       '<div class="tabs-scroll"><div class="tabs" id="tabsRow"></div></div>' +
@@ -2662,6 +2673,23 @@
     k18Checked.addEventListener('change', function () { k18wWrap.classList.toggle('on', k18Checked.checked); });
 
     document.getElementById('addProductBtn').addEventListener('click', addProduct);
+
+    // 입력칸에서 Enter를 누르면 계산 추가. 추가 후에는 바로 다음 제품을 입력할 수 있게 수공 칸으로 돌아간다.
+    var grid = document.getElementById('productFormGrid');
+    grid.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' || e.isComposing) return;
+      var t = e.target;
+      if (!t || t.tagName === 'BUTTON' || t.tagName === 'TEXTAREA') return;
+      if (t.tagName === 'INPUT' && t.type === 'checkbox') return;
+      e.preventDefault();
+      var before = document.getElementById('productList') ? document.getElementById('productList').children.length : 0;
+      addProduct();
+      var list = document.getElementById('productList');
+      if (list && list.children.length > before) {
+        var labor = document.getElementById('pf_labor');
+        if (labor) labor.focus();
+      }
+    });
   }
 
   function numColorClass(content) {
