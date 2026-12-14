@@ -1651,6 +1651,14 @@
   }
 
   var lastDropboxCheck = 0;
+  // claude.ai 주소는 보안 정책(CSP)이 외부 요청을 막는다. 링크 오류와 구분해서 안내한다.
+  // 차단 신호는 fetch 실패보다 늦게 올 수 있어, 안내는 여기서 덮어쓴다.
+  var dropboxBlocked = false;
+  document.addEventListener('securitypolicyviolation', function (e) {
+    if (!/dropbox/i.test(e.blockedURI)) return;
+    dropboxBlocked = true;
+    setDropboxStatus('Claude 주소에서는 보안 정책 때문에 Dropbox를 직접 읽을 수 없습니다. 아래 "파일에서 가져오기"로 Dropbox의 시세 파일을 고르거나, 독립 주소 penbrushkim.github.io/chilbodang-app 에서 사용해주세요.');
+  });
   function loadPricesFromDropbox(auto) {
     var url = normalizeDropboxUrl(state.dropboxUrl);
     if (!url) {
@@ -1666,6 +1674,10 @@
       })
       .then(function (text) { applyPriceText(text, auto); })
       .catch(function (e) {
+        if (dropboxBlocked) {
+          if (!auto) showToast('이 주소에서는 Dropbox 자동 불러오기가 안 됩니다.');
+          return;
+        }
         setDropboxStatus('불러오지 못했습니다 (' + (e && e.message ? e.message : '네트워크 오류') + '). 링크를 확인하거나 아래 "파일에서 가져오기"를 사용해주세요.');
         if (!auto) showToast('Dropbox에서 불러오지 못했습니다.');
       });
