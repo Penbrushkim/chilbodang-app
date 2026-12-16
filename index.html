@@ -11,7 +11,7 @@
 <meta name="robots" content="noindex, nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Work+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Open+Sans:wght@300;400;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Work+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Open+Sans:wght@300;400;600;700&family=DM+Serif+Display&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
 
 <style>
   :root {
@@ -347,6 +347,50 @@
   :root[data-variant="5"] .head { border-bottom: 1px solid var(--border-strong); }
   :root[data-variant="5"] .tab-btn { background: var(--surface); }
   :root[data-variant="5"] .tab-btn.has-data:not(.active) { background: var(--accent-soft); }
+
+  /* ---------- 컬러 톤 variant 6: 차분 (그래파이트 · 황동, 평면 + 얇은 테두리) ---------- */
+  :root[data-variant="6"] {
+    --font-display: 'IBM Plex Sans KR', -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+    --font-body: 'IBM Plex Sans KR', -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  }
+  :root[data-theme="light"][data-variant="6"] {
+    --bg: #f2f2f0; --surface: #ffffff; --surface-2: #f7f7f5;
+    --border: #e3e2de; --border-strong: #cfcdc7;
+    --text: #1c1b19; --muted: #6b6862;
+    --accent: #8a6416; --accent-strong: #6b4c0e; --accent-soft: #f1ead7; --accent-soft-border: #dccb9c;
+    --return: #a14a37; --return-soft: #f3e5df; --return-soft-border: #deb9ac;
+    --deposit: #2f7a64; --deposit-soft: #e1ede8; --deposit-soft-border: #bcd7cc;
+    --set: #5f5a8a; --set-soft: #ebeaf2; --set-soft-border: #cdcade;
+    --purchase: #9a4f64; --purchase-soft: #f3e6ea; --purchase-soft-border: #dcbcc6;
+    --details: #3f6a8c; --details-soft: #e6edf2; --details-soft-border: #c5d4df;
+    --purity-k24: #2f7d4f; --purity-k18: #2c5fb0; --purity-k14: #b83a2e;
+    --shadow: 0 1px 2px rgba(28,27,25,0.05);
+  }
+  :root[data-theme="dark"][data-variant="6"] {
+    --bg: #141413; --surface: #1c1c1a; --surface-2: #232321;
+    --border: #2f2e2b; --border-strong: #3d3b37;
+    --text: #ecebe7; --muted: #a09d94;
+    --accent: #d2a84e; --accent-strong: #e6c27a; --accent-soft: #2c2412; --accent-soft-border: #4f3f1d;
+    --return: #dd8a72; --return-soft: #33211a; --return-soft-border: #5a3a2e;
+    --deposit: #72bfa7; --deposit-soft: #19292a; --deposit-soft-border: #29463d;
+    --set: #aaa4d6; --set-soft: #25233a; --set-soft-border: #3c3961;
+    --purchase: #d896a8; --purchase-soft: #2d1d23; --purchase-soft-border: #4a2f38;
+    --details: #8db4d2; --details-soft: #172430; --details-soft-border: #29404f;
+    --purity-k24: #5cc98a; --purity-k18: #7aa8ec; --purity-k14: #f28a7e;
+    --shadow: none;
+  }
+  :root[data-variant="6"] body { word-break: keep-all; overflow-wrap: anywhere; }
+  :root[data-variant="6"] .brand h1, :root[data-variant="6"] .card h2 { font-weight: 600; letter-spacing: 0; }
+  :root[data-variant="6"] .card, :root[data-variant="6"] .gold-bar-item, :root[data-variant="6"] .product-summary, :root[data-variant="6"] .final-bar { border-radius: 12px; }
+  :root[data-variant="6"] .modal-box { border-radius: 14px; }
+  :root[data-variant="6"] .product-item { border-radius: 10px; }
+  :root[data-variant="6"] .btn, :root[data-variant="6"] .btn-del,
+  :root[data-variant="6"] input, :root[data-variant="6"] select, :root[data-variant="6"] textarea { border-radius: 8px; }
+  /* 움직임: 튀는 곡선 없이 짧게, 슬라이드 인과 탭 팝 제거 */
+  :root[data-variant="6"] .tab-btn { transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease; }
+  :root[data-variant="6"] .tab-btn:active { transform: scale(0.97); }
+  :root[data-variant="6"] .tab-btn.pop, :root[data-variant="6"] .enter-left, :root[data-variant="6"] tr.enter-left > td { animation: none; }
+  :root[data-variant="6"] .modal-box, :root[data-variant="6"] .toast.show { animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
 
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; }
@@ -2178,9 +2222,9 @@
     persistTheme();
     applyTheme();
   }
-  var COLOR_VARIANTS = { '1': '기본 (골드)', '2': '블루·그린', '3': '솔루션즈 센터 (네이비·스카이블루)', '4': '카페블렌드 (커피·크림)', '5': '글래시 (글라스모피즘)' };
+  var COLOR_VARIANTS = { '1': '기본 (골드)', '2': '블루·그린', '3': '솔루션즈 센터 (네이비·스카이블루)', '4': '카페블렌드 (커피·크림)', '5': '글래시 (글라스모피즘)', '6': '차분 (그래파이트·황동)' };
   function cycleColorVariant() {
-    var order = ['1', '2', '3', '4', '5'];
+    var order = ['1', '2', '3', '4', '5', '6'];
     var idx = order.indexOf(COLOR_VARIANTS[state.colorVariant] ? state.colorVariant : '1');
     state.colorVariant = order[(idx + 1) % order.length];
     persistColorVariant();
