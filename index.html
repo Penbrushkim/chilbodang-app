@@ -482,6 +482,8 @@
     font-size: 16px;
   }
   .icon-btn:hover { border-color: var(--accent); }
+  /* 라인 아이콘: 하나의 크기와 선 굵기, 글자색을 따른다. pointer-events로 클릭 대상은 항상 버튼 */
+  .ico { display: block; pointer-events: none; }
   .brand h1 {
     font-family: var(--font-display);
     font-weight: 600;
@@ -2199,6 +2201,13 @@
   /* =========================================================
      Theme
   ========================================================= */
+  function lineIcon(d) { return '<svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; }
+  var ICON = {
+    moon: lineIcon('<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>'),
+    sun: lineIcon('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>'),
+    left: lineIcon('<path d="m15 18-6-6 6-6"/>'),
+    right: lineIcon('<path d="m9 18 6-6-6-6"/>')
+  };
   function applyTheme() {
     var root = document.documentElement;
     if (state.theme === 'dark') root.setAttribute('data-theme', 'dark');
@@ -2206,7 +2215,7 @@
     root.setAttribute('data-variant', COLOR_VARIANTS[state.colorVariant] ? state.colorVariant : '1');
     root.setAttribute('data-price', PRICE_COLORS[state.priceColor] ? state.priceColor : '1');
     var btn = document.getElementById('themeToggleBtn');
-    if (btn) btn.textContent = state.theme === 'light' ? '🌙' : '☀️';
+    if (btn) btn.innerHTML = state.theme === 'light' ? ICON.moon : ICON.sun;
   }
   var PRICE_COLORS = { '1': '1 플럼(자주)', '2': '2 앰버(황토)', '3': '3 차콜(무채색)' };
   function cyclePriceColor() {
@@ -2254,7 +2263,7 @@
             '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="10.5" x2="15.4" y2="6.5"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/></svg>' +
             '<span>공유하기</span>' +
           '</button>' +
-          '<div class="head-meta"><div>' + todayString() + '</div><div>V4.5.4</div></div>' +
+          '<div class="head-meta"><div>' + todayString() + '</div><div>V4.5.5</div></div>' +
         '</div>' +
       '</div>' +
       '<div class="tabs-scroll"><div class="tabs" id="tabsRow"></div></div>' +
@@ -2430,9 +2439,9 @@
       var v = p[type][field];
       var display = v > 0 ? String(Math.round(v / 1000)) : '';
       return '<td><div class="stepper-h">' +
-        '<button type="button" data-step="-1" data-type="' + type + '" data-field="' + field + '">◀</button>' +
+        '<button type="button" data-step="-1" data-type="' + type + '" data-field="' + field + '" aria-label="내리기">' + ICON.left + '</button>' +
         '<input type="number" id="stepin_' + type + '_' + field + '" value="' + display + '" data-type="' + type + '" data-field="' + field + '" class="step-price-input" />' +
-        '<button type="button" data-step="1" data-type="' + type + '" data-field="' + field + '">▶</button>' +
+        '<button type="button" data-step="1" data-type="' + type + '" data-field="' + field + '" aria-label="올리기">' + ICON.right + '</button>' +
         '</div></td>';
     }
     function stepRow(label, type, fields) {
@@ -2550,9 +2559,9 @@
   function stepperHtml(idPrefix, value, min) {
     min = min === undefined ? 0 : min;
     return '<div class="stepper-h">' +
-      '<button type="button" class="ext-step" data-target="' + idPrefix + '" data-step="-1">◀</button>' +
+      '<button type="button" class="ext-step" data-target="' + idPrefix + '" data-step="-1" aria-label="내리기">' + ICON.left + '</button>' +
       '<input type="number" id="' + idPrefix + '" value="' + esc(value) + '" />' +
-      '<button type="button" class="ext-step" data-target="' + idPrefix + '" data-step="1">▶</button>' +
+      '<button type="button" class="ext-step" data-target="' + idPrefix + '" data-step="1" aria-label="올리기">' + ICON.right + '</button>' +
       '</div>';
   }
 
