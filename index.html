@@ -1236,11 +1236,13 @@
 
   // 글자색이 들어간 서식(HTML)으로 복사한다. 클릭 직후 바로 실행되는 선택 복사를 먼저 쓴다
   // (iPad Safari는 비동기 뒤의 복사를 막을 수 있다). 안 되면 ClipboardItem, 그다음 일반 텍스트.
-  function copyColored(lines, color, successMsg, failMsg, sizes, heights) {
+  function copyColored(lines, color, successMsg, failMsg, sizes, heights, unit) {
+    // unit: 영수증 PDF 앱은 pt를 4/3배로 읽어 22pt가 29로 보이므로, 내역 복사는 'px'로 보내 숫자 그대로 표시되게 한다.
+    var u = unit || 'pt';
     // heights(pt)가 있으면 줄마다 줄 높이를 지정한 블록으로 만든다(영수증 칸 높이에 맞추기 위해).
     var html = lines.map(function (l, i) {
-      var st = 'color:' + color + ';font-size:' + (sizes ? sizes[i] : 18) + 'pt';
-      return heights ? '<div style="margin:0;' + st + ';line-height:' + heights[i] + 'pt">' + esc(l) + '</div>'
+      var st = 'color:' + color + ';font-size:' + (sizes ? sizes[i] : 18) + u;
+      return heights ? '<div style="margin:0;' + st + ';line-height:' + heights[i] + u + '">' + esc(l) + '</div>'
                      : '<span style="' + st + '">' + esc(l) + '</span>';
     }).join(heights ? '' : '<br>');
     var plain = lines.join('\n');
@@ -1288,7 +1290,7 @@
 
   // 영수증 PDF의 값 칸(총액·선금·잔액·비고)에 붙여넣을 글자 크기. 칸 크기는 첨부 이미지에서 가늠한 값이다.
   // shortcut: 칸 크기는 추정치, 붙여넣은 결과가 어긋나면 아래 세 숫자만 조정한다.
-  var RECEIPT_CELL_W_PT = 400, RECEIPT_ONE_LINE_PT = 21, RECEIPT_TWO_LINE_PT = 13, RECEIPT_NOTE_PT = 18, RECEIPT_ROW_PT = 32;
+  var RECEIPT_CELL_W_PT = 400, RECEIPT_ONE_LINE_PT = 22, RECEIPT_TWO_LINE_PT = 13, RECEIPT_NOTE_PT = 18, RECEIPT_ROW_PT = 32;
   function fitReceiptPt(text, cap) {
     var ctx = fitReceiptPt.ctx || (fitReceiptPt.ctx = document.createElement('canvas').getContext('2d'));
     ctx.font = '100px Helvetica, Arial, sans-serif';
@@ -1340,7 +1342,7 @@
       parts[2] = new Array(Math.max(0, Math.round(prefixW / (nbspW * sizes[2]))) + 1).join('\u00a0') + parts[2];
       sizes[2] = fitReceiptPt(parts[2], caps[2]);
     }
-    copyColored(parts, '#004B8E', '계산 내역이 복사되었습니다.', '복사에 실패했습니다.', sizes, heights);
+    copyColored(parts, '#004B8E', '계산 내역이 복사되었습니다.', '복사에 실패했습니다.', sizes, heights, 'px');
   }
 
   // 제품 가격 계산에서 체크된 제품의 순번, 함량, 중량(돈)을 복사한다. 예) "1- K18 2.3돈"
