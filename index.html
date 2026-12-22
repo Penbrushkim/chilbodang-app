@@ -1326,6 +1326,12 @@
     var one = RECEIPT_ONE_LINE_PT, two = RECEIPT_TWO_LINE_PT;
     var caps = parts.length === 2 ? [two, two] : [two, two, one, one, one, one];
     var sizes = parts.map(function (t, i) { return fitReceiptPt(t, caps[i]); });
+    // 선금이 있으면 선금 숫자가 총액 숫자("🅒 " 뒤)와 같은 위치에서 시작하도록, 그 폭만큼 줄 앞을 공백(NBSP)으로 민다.
+    if (parts.length > 2) {
+      var ctx = fitReceiptPt.ctx, prefixW = ctx.measureText('🅒 ').width * sizes[0], nbspW = ctx.measureText('\u00a0').width;
+      parts[2] = new Array(Math.max(0, Math.round(prefixW / (nbspW * sizes[2]))) + 1).join('\u00a0') + parts[2];
+      sizes[2] = fitReceiptPt(parts[2], caps[2]);
+    }
     copyColored(parts, '#004B8E', '계산 내역이 복사되었습니다.', '복사에 실패했습니다.', sizes);
   }
 
