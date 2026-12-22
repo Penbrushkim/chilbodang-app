@@ -1237,7 +1237,7 @@
   // 글자색이 들어간 서식(HTML)으로 복사한다. 클릭 직후 바로 실행되는 선택 복사를 먼저 쓴다
   // (iPad Safari는 비동기 뒤의 복사를 막을 수 있다). 안 되면 ClipboardItem, 그다음 일반 텍스트.
   function copyColored(lines, color, successMsg, failMsg) {
-    var html = lines.map(function (l) { return '<span style="color:' + color + '">' + esc(l) + '</span>'; }).join('<br>');
+    var html = lines.map(function (l) { return '<span style="color:' + color + ';font-size:18pt">' + esc(l) + '</span>'; }).join('<br>');
     var plain = lines.join('\n');
     var el = document.createElement('div');
     el.contentEditable = 'true';
