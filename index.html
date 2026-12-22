@@ -1288,7 +1288,7 @@
 
   // 영수증 PDF의 값 칸(총액·선금·잔액·비고)에 붙여넣을 글자 크기. 칸 크기는 첨부 이미지에서 가늠한 값이다.
   // shortcut: 칸 크기는 추정치, 붙여넣은 결과가 어긋나면 아래 세 숫자만 조정한다.
-  var RECEIPT_CELL_W_PT = 400, RECEIPT_ONE_LINE_PT = 22, RECEIPT_TWO_LINE_PT = 13, RECEIPT_NOTE_PT = 18, RECEIPT_ROW_PT = 32;
+  var RECEIPT_CELL_W_PT = 400, RECEIPT_ONE_LINE_PT = 21, RECEIPT_TWO_LINE_PT = 13, RECEIPT_NOTE_PT = 18, RECEIPT_ROW_PT = 32;
   function fitReceiptPt(text, cap) {
     var ctx = fitReceiptPt.ctx || (fitReceiptPt.ctx = document.createElement('canvas').getContext('2d'));
     ctx.font = '100px Helvetica, Arial, sans-serif';
