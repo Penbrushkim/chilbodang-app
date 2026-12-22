@@ -1311,7 +1311,7 @@
       parts = ['🅒 ' + standardProductText, '🅜 ' + cashProductText, combinedText, '🅒 ' + standardBalanceText, '🅜 ' + cashBalanceText];
       if (b.purchaseWeight.parts.length > 0) parts.push(b.purchaseWeight.parts.join(' + '));
     }
-    copyText(parts.join('\n'), '계산 내역이 복사되었습니다.', '복사에 실패했습니다.');
+    copyColored(parts, '#004B8E', '계산 내역이 복사되었습니다.', '복사에 실패했습니다.');
   }
 
   // 제품 가격 계산에서 체크된 제품의 순번, 함량, 중량(돈)을 복사한다. 예) "1- K18 2.3돈"
