@@ -716,10 +716,12 @@
   .product-item {
     border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2);
     padding: 12px 14px; display: flex; gap: 12px; align-items: flex-start;
+    position: relative; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
   }
+  .product-item input { user-select: text; -webkit-user-select: text; }
   .product-item.dragging { opacity: 0.5; border-color: var(--accent); }
   /* touch-action: none 이어야 손가락으로 끌 때 화면이 대신 스크롤되지 않는다 */
-  .drag-handle { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: none; align-self: stretch; min-width: 28px; color: var(--muted); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  .drag-handle { position: absolute; right: 10px; bottom: 10px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface); color: var(--muted); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   .item-num {
     font-family: var(--font-mono); font-size: 11px; color: var(--muted);
     width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--border-strong);
@@ -902,7 +904,7 @@
   @media (max-width: 560px) {
     .head { flex-direction: column; align-items: flex-start; }
     .head-right { width: 100%; justify-content: space-between; }
-    .product-item { flex-direction: column; }
+    .product-item { flex-direction: column; padding-bottom: 62px; }
     .product-item-controls { flex-direction: row; width: 100%; justify-content: space-between; }
   }
 
@@ -2057,7 +2059,7 @@
     };
   }
 
-  // 번호를 잡고 끌어 순서를 바꾼다. HTML5 드래그는 iPad 터치에서 동작하지 않아 pointer 이벤트를 쓴다.
+  // 오른쪽 아래 사각형을 잡고 끌어 순서를 바꾼다. HTML5 드래그는 iPad 터치에서 동작하지 않아 pointer 이벤트를 쓴다.
   function startProductDrag(e, li) {
     if (e.button > 0) return;
     e.preventDefault();
@@ -2892,7 +2894,7 @@
     }
 
     return '<li class="product-item" data-drag-index="' + index + '" data-product-id="' + p.id + '">' +
-      '<div class="drag-handle" title="끌어서 순서 바꾸기"><div class="item-num' + numColorClass(p.content) + '">' + (index + 1) + '</div>' + ICON.grip + '</div>' +
+      '<div class="item-num' + numColorClass(p.content) + '">' + (index + 1) + '</div>' +
       '<div class="product-info">' + origRow + convHtml + '</div>' +
       '<div class="product-item-controls">' +
         '<div class="draw-wrap">' +
@@ -2910,6 +2912,7 @@
           '<button type="button" class="btn-del" data-remove-product="' + p.id + '">삭제</button>' +
         '</div>' +
       '</div>' +
+      '<div class="drag-handle" role="button" aria-label="끌어서 순서 바꾸기" title="끌어서 순서 바꾸기">' + ICON.grip + '</div>' +
     '</li>';
   }
 
@@ -3157,6 +3160,8 @@
 
     Array.prototype.forEach.call(root.querySelectorAll('.drag-handle'), function (h) {
       h.addEventListener('pointerdown', function (e) { startProductDrag(e, h.closest('.product-item')); });
+      // iPad의 길게 눌러 텍스트 선택을 막는다
+      h.addEventListener('touchstart', function (e) { e.preventDefault(); }, { passive: false });
     });
 
     Array.prototype.forEach.call(root.querySelectorAll('[data-purchase-field]'), function (el) {
