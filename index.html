@@ -1403,7 +1403,7 @@
       return k.toUpperCase() + ' 🅒' + fmtThousand(state.prices[k].standard) + ' 🅜' + fmtThousand(state.prices[k].cash);
     });
     if (parts.length === 0) { showToast('복사할 시세가 없습니다.'); return; }
-    copyColored(parts, '#047256', '시세가 복사되었습니다.', '시세 복사에 실패했습니다.');
+    copyColored(parts, '#047256', '시세가 복사되었습니다.', '시세 복사에 실패했습니다.', null, null, 'px');
   }
 
   function handleWeightCopy() {
