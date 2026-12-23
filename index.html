@@ -688,6 +688,11 @@
   .gold-bar-item .g-type { font-family: var(--font-display); font-weight: 600; font-size: 18.2px; margin-bottom: 4px; display: block; }
   .gold-bar-item .g-row { display: flex; justify-content: space-between; font-size: 15.4px; font-family: var(--font-mono); color: var(--muted); gap: 8px; }
   .gold-bar-item .g-row span:last-child { color: var(--text); }
+  /* 상단 시세: 현금가·매입가를 파스텔 색으로 구별. 밝은 배경에서는 읽히도록 한 단계 진하게 */
+  :root { --bar-cash: #3d7cc9; --bar-buy: #2e8b68; }
+  :root[data-theme="dark"] { --bar-cash: #a9d4ff; --bar-buy: #b5ecc9; }
+  .gold-bar-item .g-row:nth-of-type(2) span { color: var(--bar-cash); }
+  .gold-bar-item .g-row:nth-of-type(3) span { color: var(--bar-buy); }
 
   /* ---------- final summary ---------- */
   .summary-lines p { display: flex; justify-content: space-between; font-size: 13px; margin: 6px 0; color: var(--muted); }
