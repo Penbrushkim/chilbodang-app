@@ -716,9 +716,10 @@
   .product-item {
     border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2);
     padding: 12px 14px; display: flex; gap: 12px; align-items: flex-start;
-    cursor: grab;
   }
-  .product-item.dragging { opacity: 0.4; }
+  .product-item.dragging { opacity: 0.5; border-color: var(--accent); }
+  /* touch-action: none 이어야 손가락으로 끌 때 화면이 대신 스크롤되지 않는다 */
+  .drag-handle { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: none; align-self: stretch; min-width: 28px; color: var(--muted); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   .item-num {
     font-family: var(--font-mono); font-size: 11px; color: var(--muted);
     width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--border-strong);
@@ -2056,26 +2057,40 @@
     };
   }
 
-  var dragIndex = null, dragOverIndex = null;
-  function onProductDragStart(e, index) {
-    dragIndex = index;
-    setTimeout(function () { e.currentTarget.classList.add('dragging'); }, 0);
-  }
-  function onProductDragEnter(index) { dragOverIndex = index; }
-  function onProductDrop() {
-    if (dragIndex === null || dragOverIndex === null || dragIndex === dragOverIndex) return;
-    var sheet = activeSheet();
-    var arr = sheet.products.slice();
-    var moved = arr.splice(dragIndex, 1)[0];
-    arr.splice(dragOverIndex, 0, moved);
-    sheet.products = arr;
-    persistSheets();
-    renderCalculatorTab();
-  }
-  function onProductDragEnd() {
-    var el = document.querySelector('.product-item.dragging');
-    if (el) el.classList.remove('dragging');
-    dragIndex = null; dragOverIndex = null;
+  // 번호를 잡고 끌어 순서를 바꾼다. HTML5 드래그는 iPad 터치에서 동작하지 않아 pointer 이벤트를 쓴다.
+  function startProductDrag(e, li) {
+    if (e.button > 0) return;
+    e.preventDefault();
+    var list = li.parentNode, from = Number(li.dataset.dragIndex), pid = e.pointerId;
+    li.classList.add('dragging');
+    function move(ev) {
+      if (ev.pointerId !== pid) return;
+      var box = list.getBoundingClientRect();
+      if (ev.clientY < box.top + 40) list.scrollTop -= 12;
+      else if (ev.clientY > box.bottom - 40) list.scrollTop += 12;
+      var next = Array.prototype.filter.call(list.children, function (o) {
+        var r = o.getBoundingClientRect();
+        return o !== li && ev.clientY < r.top + r.height / 2;
+      })[0] || null;
+      if (next !== li.nextElementSibling) list.insertBefore(li, next);
+    }
+    function end(ev) {
+      if (ev.pointerId !== pid) return;
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', end);
+      window.removeEventListener('pointercancel', end);
+      li.classList.remove('dragging');
+      var to = Array.prototype.indexOf.call(list.children, li);
+      if (to < 0 || to === from) return;
+      var sheet = activeSheet(), arr = sheet.products.slice();
+      arr.splice(to, 0, arr.splice(from, 1)[0]);
+      sheet.products = arr;
+      persistSheets();
+      renderCalculatorTab();
+    }
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', end);
   }
 
   /* ---- purchase items ---- */
@@ -2267,6 +2282,7 @@
   var ICON = {
     moon: lineIcon('<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>'),
     sun: lineIcon('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>'),
+    grip: lineIcon('<circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/>'),
     left: lineIcon('<path d="m15 18-6-6 6-6"/>'),
     right: lineIcon('<path d="m9 18 6-6-6-6"/>')
   };
@@ -2875,8 +2891,8 @@
           '</div></div>';
     }
 
-    return '<li class="product-item" draggable="true" data-drag-index="' + index + '" data-product-id="' + p.id + '">' +
-      '<div class="item-num' + numColorClass(p.content) + '">' + (index + 1) + '</div>' +
+    return '<li class="product-item" data-drag-index="' + index + '" data-product-id="' + p.id + '">' +
+      '<div class="drag-handle" title="끌어서 순서 바꾸기"><div class="item-num' + numColorClass(p.content) + '">' + (index + 1) + '</div>' + ICON.grip + '</div>' +
       '<div class="product-info">' + origRow + convHtml + '</div>' +
       '<div class="product-item-controls">' +
         '<div class="draw-wrap">' +
@@ -3125,12 +3141,6 @@
     });
     Array.prototype.forEach.call(root.querySelectorAll('[data-model-for]'), function (el) {
       el.addEventListener('input', function () { setProductModel(Number(el.dataset.modelFor), el.value); });
-      // 글자를 입력/선택할 때 항목이 드래그되지 않도록 입력 중에는 드래그를 잠시 끈다
-      var li = el.closest('.product-item');
-      if (li) {
-        el.addEventListener('focus', function () { li.setAttribute('draggable', 'false'); });
-        el.addEventListener('blur', function () { li.setAttribute('draggable', 'true'); });
-      }
     });
     Array.prototype.forEach.call(root.querySelectorAll('[data-category-for]'), function (el) {
       el.addEventListener('change', function () { setProductCategory(Number(el.dataset.categoryFor), el.value); });
@@ -3145,13 +3155,8 @@
       el.addEventListener('click', function () { animateClearCanvas(Number(el.dataset.canvasClear)); });
     });
 
-    Array.prototype.forEach.call(root.querySelectorAll('.product-item'), function (li) {
-      var index = Number(li.dataset.dragIndex);
-      li.addEventListener('dragstart', function (e) { onProductDragStart(e, index); });
-      li.addEventListener('dragenter', function () { onProductDragEnter(index); });
-      li.addEventListener('dragend', onProductDragEnd);
-      li.addEventListener('drop', onProductDrop);
-      li.addEventListener('dragover', function (e) { e.preventDefault(); });
+    Array.prototype.forEach.call(root.querySelectorAll('.drag-handle'), function (h) {
+      h.addEventListener('pointerdown', function (e) { startProductDrag(e, h.closest('.product-item')); });
     });
 
     Array.prototype.forEach.call(root.querySelectorAll('[data-purchase-field]'), function (el) {
