@@ -444,6 +444,9 @@
   .ps-item { padding: 8px 0; border-bottom: 1px solid var(--border); display: flex; gap: 6px; align-items: flex-start; }
   .ps-item.faded { opacity: 0.45; }
   .ps-item .item-num { margin-top: 1px; }
+  .ps-num { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: none; }
+  .num-wrap { display: flex; align-items: center; gap: 5px; flex: none; }
+  .pdot { width: 11px; height: 11px; border-radius: 50%; flex: none; }
   .ps-body { min-width: 0; flex: 1; }
   .ps-check { width: 20px; height: 20px; flex: none; margin: 1px 0 0; cursor: pointer; accent-color: var(--accent); }
   .ps-line1 { font-size: 12px; line-height: 1.4; }
@@ -1883,6 +1886,18 @@
     return all.length ? all[all.length - 1] : null;
   }
 
+  // 제품마다 고정되는 구별용 색. 순서를 바꿔도 제품(p.dot)을 따라간다. shortcut: 12개를 넘으면 색이 반복된다.
+  var DOT_COLORS = ['#e6194b', '#3cb44b', '#4363d8', '#f58231', '#911eb4', '#17a2b8', '#f032e6', '#e0b000', '#8d5524', '#808000', '#1f3a93', '#808080'];
+  function dotHtml(p) {
+    if (p.dot == null) {
+      var all = activeSheet().products, used = all.map(function (x) { return x.dot; }), k = 0;
+      while (k < DOT_COLORS.length && used.indexOf(k) >= 0) k++;
+      p.dot = k < DOT_COLORS.length ? k : all.indexOf(p) % DOT_COLORS.length;
+      persistSheets();
+    }
+    return '<span class="pdot" style="background:' + DOT_COLORS[p.dot] + '" aria-hidden="true"></span>';
+  }
+
   function addProduct() {
     var input = readProductForm();
     var labor = Number(input.labor) * 1000;
@@ -2365,7 +2380,7 @@
             '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="10.5" x2="15.4" y2="6.5"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/></svg>' +
             '<span>공유하기</span>' +
           '</button>' +
-          '<div class="head-meta"><div>' + todayString() + '</div><div>V4.6.0</div></div>' +
+          '<div class="head-meta"><div>' + todayString() + '</div><div>V4.6.1</div></div>' +
         '</div>' +
       '</div>' +
       '<div class="tabs-scroll"><div class="tabs" id="tabsRow"></div></div>' +
@@ -2493,7 +2508,7 @@
         var hasWeight = p.content !== 'etc' && p.content !== 'stone' && p.content !== 'handicraft';
         var nameClass = 'p-name' + (contentClass ? (' ' + contentClass) : '');
         html += '<div class="ps-item' + (p.selection === 'none' ? ' faded' : '') + '">' +
-          '<div class="item-num' + numColorClass(p.content) + '">' + (i + 1) + '</div>' +
+          '<div class="ps-num"><div class="item-num' + numColorClass(p.content) + '">' + (i + 1) + '</div>' + dotHtml(p) + '</div>' +
           '<div class="ps-body">' +
             '<div class="ps-line1"><span class="' + nameClass + '">' + esc(name) + '</span>' +
               (p.category ? '<span class="ps-cat' + (contentClass ? (' ' + contentClass) : '') + '">' + esc(p.category) + '</span>' : '') +
@@ -2916,7 +2931,7 @@
     }
 
     return '<li class="product-item" data-drag-index="' + index + '" data-product-id="' + p.id + '">' +
-      '<div class="item-num' + numColorClass(p.content) + '">' + (index + 1) + '</div>' +
+      '<div class="num-wrap">' + dotHtml(p) + '<div class="item-num' + numColorClass(p.content) + '">' + (index + 1) + '</div></div>' +
       '<div class="product-info">' + origRow + convHtml + '</div>' +
       '<div class="product-item-controls">' +
         '<div class="draw-wrap">' +
