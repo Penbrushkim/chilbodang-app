@@ -746,6 +746,7 @@
   .order-row select, .order-row input:not([type="checkbox"]) { width: 100%; min-width: 0; padding: 5px 4px; font-size: 13px; }
   .order-row label.order-check { flex: none; display: flex; align-items: center; gap: 3px; padding-bottom: 6px; font-size: 11px; cursor: pointer; }
   .order-check input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+  .order-row label.order-check:has(input:disabled) { opacity: 0.4; cursor: default; }
   .bundle-row-cat { font-size: 70%; font-weight: 700; margin-left: 8px; }
   .bundle-row-cat.k24 { color: var(--purity-k24); }
   .bundle-row-cat.k18 { color: var(--purity-k18); }
@@ -1311,11 +1312,11 @@
   // 영수증 PDF의 값 칸(총액·선금·잔액·비고)에 붙여넣을 글자 크기. 칸 크기는 첨부 이미지에서 가늠한 값이다.
   // shortcut: 칸 크기는 추정치, 붙여넣은 결과가 어긋나면 아래 세 숫자만 조정한다.
   var RECEIPT_CELL_W_PT = 400, RECEIPT_ONE_LINE_PT = 22, RECEIPT_TWO_LINE_PT = 13, RECEIPT_NOTE_PT = 18, RECEIPT_ROW_PT = 32;
-  function fitReceiptPt(text, cap) {
+  function fitReceiptPt(text, cap, width) {
     var ctx = fitReceiptPt.ctx || (fitReceiptPt.ctx = document.createElement('canvas').getContext('2d'));
     ctx.font = '100px Helvetica, Arial, sans-serif';
     var w = ctx.measureText(text).width;
-    var pt = w > 0 ? Math.min(cap, RECEIPT_CELL_W_PT * 100 / w) : cap;
+    var pt = w > 0 ? Math.min(cap, (width || RECEIPT_CELL_W_PT) * 100 / w) : cap;
     return Math.max(8, Math.floor(pt * 2) / 2);
   }
 
@@ -1429,8 +1430,10 @@
   var ORDER_CONTENT = { k24: ['순금', '#FF990C'], k18: ['K18', '#041EFC'], k14: ['K14', '#FF0000'] };
   var ORDER_COLORS = { G: ['골드', '#FF990C'], P: ['핑크', '#FF40FB'], W: ['화이트', '#666666'], NW: ['내츄럴화이트', '#A64D79'] };
   var ORDER_CATEGORY_COLORS = { '반지': '#333333', '귀걸이': '#9A00FC', '팔찌': '#A64D79', '목걸이': '#45808E', '골드바': '#FB6130' };
-  // 체크된 제품마다 한 줄: 함량 컬러1+컬러2 중량 모델명 품목 사이즈 +선택사항. 각 조각은 [글자, 색].
-  function orderLine(p) {
+  // shortcut: 영수증 양식 큰 칸의 가로폭 추정치. 붙여넣은 결과가 넘치거나 작으면 이 숫자만 조정한다.
+  var ORDER_W_PX = 460, ORDER_MAX_PX = 22;
+  // 체크된 제품마다 한 줄: 순번 함량 컬러1+컬러2 중량 모델명 품목 사이즈 +선택사항. 각 조각은 [글자, 색].
+  function orderLine(p, i) {
     var plainColor = '#333333';
     var content = p.content, weight = Number(p.weight);
     if (p.selection === 'converted') {
@@ -1440,7 +1443,7 @@
     var words = [[ORDER_CONTENT[content] || [CONTENT_NAMES_DAILY[content] || content, plainColor]]];
     if (content !== 'k24') {
       var colors = [ORDER_COLORS[p.color1 || 'G']];
-      if (p.color2) colors.push(ORDER_COLORS[p.color2]);
+      if (p.color2 && p.color2 !== (p.color1 || 'G')) colors.push(ORDER_COLORS[p.color2]);
       words.push(colors.reduce(function (acc, c) { return acc.concat(acc.length ? [['+', plainColor], c] : [c]); }, []));
     }
     var hasWeight = content !== 'etc' && content !== 'stone' && content !== 'handicraft';
@@ -1449,24 +1452,29 @@
     if (p.category) words.push([[p.category, ORDER_CATEGORY_COLORS[p.category] || plainColor]]);
     if (p.size) {
       var unit = p.category === '반지' ? '호' : (['목걸이', '팔찌', '발찌'].indexOf(p.category) >= 0 ? 'cm' : '');
-      words.push([[Number(p.size).toFixed(1) + unit, plainColor]]);
+      words.push([[fmtSize(p.size) + unit, plainColor]]);
     }
-    if (p.extra) words.push([['+여유고리 ' + p.extra, plainColor]]);
-    if (p.deco) words.push([['+장식별도', plainColor]]);
+    if (p.extra && p.category !== '반지') words.push([['+여유고리', plainColor]]);
+    if (p.deco && p.category !== '반지') words.push([['+장식별도', plainColor]]);
     if ((p.quantity || 1) > 1) words.push([['×' + p.quantity, plainColor]]);
+    words.unshift([[(i + 1) + '-', plainColor]]);
     return words;
   }
   function handleOrderCopy() {
-    var lines = (activeSheet().products || []).filter(function (p) { return p.selection !== 'none'; }).map(orderLine);
+    var lines = [];
+    (activeSheet().products || []).forEach(function (p, i) { if (p.selection !== 'none') lines.push(orderLine(p, i)); });
     if (lines.length === 0) { showToast('복사할 제품이 없습니다.'); return; }
+    var texts = lines.map(function (words) {
+      return words.map(function (w) { return w.map(function (seg) { return seg[0]; }).join(''); }).join(' ');
+    });
+    // 가장 긴 줄이 가로폭에 들어가는 크기로 모든 줄을 맞춘다.
+    var size = Math.min.apply(null, texts.map(function (t) { return fitReceiptPt(t, ORDER_MAX_PX, ORDER_W_PX); }));
     var html = lines.map(function (words) {
       return words.map(function (w) {
-        return w.map(function (seg) { return '<span style="color:' + seg[1] + ';font-size:18px">' + esc(seg[0]) + '</span>'; }).join('');
+        return w.map(function (seg) { return '<span style="color:' + seg[1] + ';font-size:' + size + 'px">' + esc(seg[0]) + '</span>'; }).join('');
       }).join(' ');
     }).join('<br>');
-    var plain = lines.map(function (words) {
-      return words.map(function (w) { return w.map(function (seg) { return seg[0]; }).join(''); }).join(' ');
-    }).join('\n');
+    var plain = texts.join('\n');
     copyHtml(html, plain, '주문 내용이 복사되었습니다.', '주문 내용 복사에 실패했습니다.');
   }
 
@@ -2954,6 +2962,21 @@
   function numColorClass(content) {
     return (content === 'k24' || content === 'k18' || content === 'k14') ? (' ' + content) : '';
   }
+  // 13.0 → 13, 13.5 → 13.5
+  function fmtSize(v) { return String(parseFloat(Number(v).toFixed(1))); }
+  // 반지는 여유고리·장식별도를 끄고, 컬러2에서는 컬러1과 같은 색을 고를 수 없게 한다.
+  function syncOrderFields(li) {
+    var field = function (name) { return li.querySelector('[data-order-field="' + name + '"]'); };
+    var ring = li.querySelector('[data-category-for]').value === '반지';
+    ['extra', 'deco'].forEach(function (name) { field(name).disabled = ring; });
+    var c1 = field('color1'), c2 = field('color2');
+    if (!c1) return;
+    Array.prototype.forEach.call(c2.options, function (o) { o.disabled = o.value === c1.value; });
+    if (c2.value === c1.value) {
+      c2.value = '';
+      setProductField(Number(c2.dataset.orderId), 'color2', '');
+    }
+  }
   function orderFieldsHtml(p) {
     var colorSelect = function (field, value, label, allowEmpty) {
       return '<select data-order-field="' + field + '" data-order-id="' + p.id + '" aria-label="' + label + '">' +
@@ -2965,8 +2988,8 @@
       (p.content === 'k24' ? '' :
         '<div class="order-row"><label>컬러1' + colorSelect('color1', p.color1 || 'G', '컬러1', false) + '</label>' +
         '<label>컬러2' + colorSelect('color2', p.color2 || '', '컬러2', true) + '</label></div>') +
-      '<div class="order-row"><label>사이즈<input type="number" step="0.1" min="0" inputmode="decimal"' + attr('size') + ' value="' + esc(p.size || '') + '" /></label>' +
-        '<label>여유고리<input type="text" maxlength="20"' + attr('extra') + ' value="' + esc(p.extra || '') + '" /></label>' +
+      '<div class="order-row"><label>사이즈<input type="number" step="0.1" min="0" inputmode="decimal"' + attr('size') + ' value="' + esc(p.size ? fmtSize(p.size) : '') + '" /></label>' +
+        '<label class="order-check"><input type="checkbox"' + attr('extra') + (p.extra ? ' checked' : '') + ' />여유고리</label>' +
         '<label class="order-check"><input type="checkbox"' + attr('deco') + (p.deco ? ' checked' : '') + ' />장식별도</label></div>' +
     '</div>';
   }
@@ -3268,17 +3291,21 @@
     });
     Array.prototype.forEach.call(root.querySelectorAll('[data-order-field]'), function (el) {
       var field = el.dataset.orderField;
-      el.addEventListener(field === 'extra' || field === 'size' ? 'input' : 'change', function () {
+      el.addEventListener(field === 'size' ? 'input' : 'change', function () {
         setProductField(Number(el.dataset.orderId), field, el.type === 'checkbox' ? el.checked : el.value);
+        if (field === 'color1') syncOrderFields(el.closest('.product-item'));
       });
-      // 사이즈는 입력을 마치면 소수 첫째 자리로 맞춘다.
+      // 사이즈는 입력을 마치면 소수 첫째 자리까지로 맞춘다(.0은 뗀다).
       if (field === 'size') el.addEventListener('change', function () {
-        if (el.value !== '') el.value = Number(el.value).toFixed(1);
+        if (el.value !== '') el.value = fmtSize(el.value);
         setProductField(Number(el.dataset.orderId), field, el.value);
       });
     });
     Array.prototype.forEach.call(root.querySelectorAll('[data-category-for]'), function (el) {
-      el.addEventListener('change', function () { setProductCategory(Number(el.dataset.categoryFor), el.value); });
+      el.addEventListener('change', function () { setProductCategory(Number(el.dataset.categoryFor), el.value); syncOrderFields(el.closest('.product-item')); });
+    });
+    Array.prototype.forEach.call(root.querySelectorAll('#productList > .product-item'), function (li) {
+      syncOrderFields(li);
     });
     Array.prototype.forEach.call(root.querySelectorAll('[data-remove-product]'), function (el) {
       el.addEventListener('click', function () {
