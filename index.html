@@ -720,7 +720,7 @@
   /* ---------- product list ---------- */
   /* 제품을 계속 추가해도 입력 폼이 화면 아래로 밀려나지 않도록, 목록을
      일정 높이로 제한하고 그 안에서만 스크롤되게 한다(입력 폼은 항상 그 위에 고정). */
-  .product-list { list-style: none; margin: 0; padding: 2px 2px 2px 0; display: flex; flex-direction: column; gap: 10px; max-height: 420px; overflow-y: auto; }
+  .product-list { list-style: none; margin: 0; padding: 2px 2px 2px 0; display: flex; flex-direction: column; gap: 10px; max-height: 560px; overflow-y: auto; }
   .product-item {
     border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2);
     padding: 12px 14px; display: flex; gap: 12px; align-items: flex-start;
@@ -740,6 +740,12 @@
   .item-num.k14 { color: var(--purity-k14); border-color: var(--purity-k14); font-weight: 700; font-size: 12px; }
   .model-input { width: 150px; padding: 5px 6px; font-size: 13px; }
   .category-select { width: 150px; padding: 5px 6px; font-size: 13px; }
+  .order-fields { display: flex; flex-direction: column; gap: 4px; width: 210px; }
+  .order-row { display: flex; gap: 4px; align-items: flex-end; }
+  .order-row label { flex: 1; min-width: 0; margin: 0; font-size: 10px; }
+  .order-row select, .order-row input:not([type="checkbox"]) { width: 100%; min-width: 0; padding: 5px 4px; font-size: 13px; }
+  .order-row label.order-check { flex: none; display: flex; align-items: center; gap: 3px; padding-bottom: 6px; font-size: 11px; cursor: pointer; }
+  .order-check input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
   .bundle-row-cat { font-size: 70%; font-weight: 700; margin-left: 8px; }
   .bundle-row-cat.k24 { color: var(--purity-k24); }
   .bundle-row-cat.k18 { color: var(--purity-k18); }
@@ -913,7 +919,7 @@
     .head { flex-direction: column; align-items: flex-start; }
     .head-right { width: 100%; justify-content: space-between; }
     .product-item { flex-direction: column; padding-bottom: 62px; }
-    .product-item-controls { flex-direction: row; width: 100%; justify-content: space-between; }
+    .product-item-controls { flex-direction: row; flex-wrap: wrap; width: 100%; justify-content: space-between; }
   }
 
   a { color: var(--accent-strong); }
@@ -987,10 +993,11 @@
   // 카드 입금: 현금가에서는 입금액의 85%만 차감하고, 정상가에서는 입금액 전액을 차감한다.
   var CARD_CASH_RATE = 0.85;
   var DEPOSIT_TYPES = ['현금', '카드', '반품', '기타'];
-  var PRODUCT_CATEGORIES = ['반지', '팔찌', '목걸이', '메달', '귀걸이', '발찌', '스톤', '기타'];
-  var CONTENT_NAMES_FULL = { k24: 'K24 제품', k18: 'K18 제품', k14: 'K14 제품', stone: '스톤', handicraft: '수공', etc: '기타 품목' };
+  var PRODUCT_CATEGORIES = ['반지', '팔찌', '목걸이', '메달', '귀걸이', '발찌', '골드바', '스톤', '기타'];
+  var PRODUCT_COLORS = ['G', 'P', 'W', 'NW'];
+  var CONTENT_NAMES_FULL = { k24: 'K24 제품', k18: 'K18 제품', k14: 'K14 제품', silver: '실버 제품', stone: '스톤', handicraft: '수공', etc: '기타 품목' };
   var CONTENT_NAMES_SHORT = { k24: 'K24', k18: 'K18', k14: 'K14', dental: '치금', silver: '실버', platinum: '백금' };
-  var CONTENT_NAMES_DAILY = { k24: 'K24', k18: 'K18', k14: 'K14', stone: '스톤', etc: '기타' };
+  var CONTENT_NAMES_DAILY = { k24: 'K24', k18: 'K18', k14: 'K14', silver: '실버', stone: '스톤', etc: '기타' };
 
   /* =========================================================
      State
@@ -1256,7 +1263,9 @@
       return heights ? '<div style="margin:0;' + st + ';line-height:' + heights[i] + u + '">' + esc(l) + '</div>'
                      : '<span style="' + st + '">' + esc(l) + '</span>';
     }).join(heights ? '' : '<br>');
-    var plain = lines.join('\n');
+    copyHtml(html, lines.join('\n'), successMsg, failMsg);
+  }
+  function copyHtml(html, plain, successMsg, failMsg) {
     var el = document.createElement('div');
     el.contentEditable = 'true';
     el.style.cssText = 'position:fixed;left:-9999px;top:0;white-space:pre-wrap';
@@ -1415,6 +1424,50 @@
     });
     if (parts.length === 0) { showToast('복사할 시세가 없습니다.'); return; }
     copyColored(parts, '#047256', '시세가 복사되었습니다.', '시세 복사에 실패했습니다.', null, null, 'px');
+  }
+
+  var ORDER_CONTENT = { k24: ['순금', '#FF990C'], k18: ['K18', '#041EFC'], k14: ['K14', '#FF0000'] };
+  var ORDER_COLORS = { G: ['골드', '#FF990C'], P: ['핑크', '#FF40FB'], W: ['화이트', '#666666'], NW: ['내츄럴화이트', '#A64D79'] };
+  var ORDER_CATEGORY_COLORS = { '반지': '#333333', '귀걸이': '#9A00FC', '팔찌': '#A64D79', '목걸이': '#45808E', '골드바': '#FB6130' };
+  // 체크된 제품마다 한 줄: 함량 컬러1+컬러2 중량 모델명 품목 사이즈 +선택사항. 각 조각은 [글자, 색].
+  function orderLine(p) {
+    var plainColor = '#333333';
+    var content = p.content, weight = Number(p.weight);
+    if (p.selection === 'converted') {
+      var conv = getProductItemPrices(p).converted;
+      if (conv) { content = conv.content; weight = Number(conv.weight); }
+    }
+    var words = [[ORDER_CONTENT[content] || [CONTENT_NAMES_DAILY[content] || content, plainColor]]];
+    if (content !== 'k24') {
+      var colors = [ORDER_COLORS[p.color1 || 'G']];
+      if (p.color2) colors.push(ORDER_COLORS[p.color2]);
+      words.push(colors.reduce(function (acc, c) { return acc.concat(acc.length ? [['+', plainColor], c] : [c]); }, []));
+    }
+    var hasWeight = content !== 'etc' && content !== 'stone' && content !== 'handicraft';
+    if (hasWeight && weight > 0) words.push([[parseFloat(weight.toFixed(3)) + '돈', plainColor]]);
+    if (p.model) words.push([[p.model, plainColor]]);
+    if (p.category) words.push([[p.category, ORDER_CATEGORY_COLORS[p.category] || plainColor]]);
+    if (p.size) {
+      var unit = p.category === '반지' ? '호' : (['목걸이', '팔찌', '발찌'].indexOf(p.category) >= 0 ? 'cm' : '');
+      words.push([[Number(p.size).toFixed(1) + unit, plainColor]]);
+    }
+    if (p.extra) words.push([['+여유고리 ' + p.extra, plainColor]]);
+    if (p.deco) words.push([['+장식별도', plainColor]]);
+    if ((p.quantity || 1) > 1) words.push([['×' + p.quantity, plainColor]]);
+    return words;
+  }
+  function handleOrderCopy() {
+    var lines = (activeSheet().products || []).filter(function (p) { return p.selection !== 'none'; }).map(orderLine);
+    if (lines.length === 0) { showToast('복사할 제품이 없습니다.'); return; }
+    var html = lines.map(function (words) {
+      return words.map(function (w) {
+        return w.map(function (seg) { return '<span style="color:' + seg[1] + ';font-size:18px">' + esc(seg[0]) + '</span>'; }).join('');
+      }).join(' ');
+    }).join('<br>');
+    var plain = lines.map(function (words) {
+      return words.map(function (w) { return w.map(function (seg) { return seg[0]; }).join(''); }).join(' ');
+    }).join('\n');
+    copyHtml(html, plain, '주문 내용이 복사되었습니다.', '주문 내용 복사에 실패했습니다.');
   }
 
   function handleWeightCopy() {
@@ -1910,11 +1963,11 @@
     var k18Weight = input.k18FindingChecked ? (Number(input.k18FindingWeight) || 0) : 0;
     var content = input.content;
 
-    if (content !== 'etc' && content !== 'stone' && content !== 'handicraft' && (isNaN(weight) || weight <= 0)) {
+    if (content !== 'etc' && content !== 'stone' && content !== 'handicraft' && content !== 'silver' && (isNaN(weight) || weight <= 0)) {
       alert('중량을 입력해주세요.'); return;
     }
-    if ((content === 'etc' || content === 'stone' || content === 'handicraft') && (isNaN(labor) || labor <= 0)) {
-      alert('기타, 스톤 또는 수공 품목은 수공을 입력해야 합니다.'); return;
+    if ((content === 'etc' || content === 'stone' || content === 'handicraft' || content === 'silver') && (isNaN(labor) || labor <= 0)) {
+      alert('실버, 기타, 스톤 또는 수공 품목은 수공을 입력해야 합니다.'); return;
     }
 
     var newProduct = {
@@ -1947,6 +2000,12 @@
     });
     persistSheets();
     renderCalculatorTab();
+  }
+  function setProductField(id, field, value) {
+    var p = activeSheet().products.filter(function (x) { return x.id === id; })[0];
+    if (!p) return;
+    p[field] = value;
+    persistSheets();
   }
   function setProductModel(id, value) {
     var p = activeSheet().products.filter(function (x) { return x.id === id; })[0];
@@ -2385,7 +2444,7 @@
             '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="10.5" x2="15.4" y2="6.5"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/></svg>' +
             '<span>공유하기</span>' +
           '</button>' +
-          '<div class="head-meta"><div>' + todayString() + '</div><div>V4.6.1</div></div>' +
+          '<div class="head-meta"><div>' + todayString() + '</div><div>V4.7.0</div></div>' +
         '</div>' +
       '</div>' +
       '<div class="tabs-scroll"><div class="tabs" id="tabsRow"></div></div>' +
@@ -2510,7 +2569,7 @@
         var weight = useConv ? base.weight : p.weight;
         var std = (useConv ? base.standard : pr.standard) * qty;
         var cash = (useConv ? base.cash : pr.cash) * qty;
-        var hasWeight = p.content !== 'etc' && p.content !== 'stone' && p.content !== 'handicraft';
+        var hasWeight = p.content !== 'etc' && p.content !== 'stone' && p.content !== 'handicraft' && (p.content !== 'silver' || p.weight > 0);
         var nameClass = 'p-name' + (contentClass ? (' ' + contentClass) : '');
         html += '<div class="ps-item' + (p.selection === 'none' ? ' faded' : '') + '">' +
           '<div class="ps-num"><div class="item-num' + numColorClass(p.content) + '">' + (i + 1) + '</div>' + dotHtml(p) + '</div>' +
@@ -2819,7 +2878,7 @@
 
   function contentOptionsHtml(selected, includeContentClass) {
     var opts = [
-      ['k24', 'K24'], ['k18', 'K18'], ['k14', 'K14'], ['stone', '스톤'], ['handicraft', '수공'], ['etc', '기타']
+      ['k24', 'K24'], ['k18', 'K18'], ['k14', 'K14'], ['silver', '실버'], ['stone', '스톤'], ['handicraft', '수공'], ['etc', '기타']
     ];
     return opts.map(function (o) {
       return '<option value="' + o[0] + '"' + (o[0] === selected ? ' selected' : '') + '>' + o[1] + '</option>';
@@ -2895,6 +2954,23 @@
   function numColorClass(content) {
     return (content === 'k24' || content === 'k18' || content === 'k14') ? (' ' + content) : '';
   }
+  function orderFieldsHtml(p) {
+    var colorSelect = function (field, value, label, allowEmpty) {
+      return '<select data-order-field="' + field + '" data-order-id="' + p.id + '" aria-label="' + label + '">' +
+        (allowEmpty ? [''] : []).concat(PRODUCT_COLORS).map(function (c) { return '<option value="' + c + '"' + (c === value ? ' selected' : '') + '>' + (c || '-') + '</option>'; }).join('') +
+        '</select>';
+    };
+    var attr = function (field) { return ' data-order-field="' + field + '" data-order-id="' + p.id + '"'; };
+    return '<div class="order-fields">' +
+      (p.content === 'k24' ? '' :
+        '<div class="order-row"><label>컬러1' + colorSelect('color1', p.color1 || 'G', '컬러1', false) + '</label>' +
+        '<label>컬러2' + colorSelect('color2', p.color2 || '', '컬러2', true) + '</label></div>') +
+      '<div class="order-row"><label>사이즈<input type="number" step="0.1" min="0" inputmode="decimal"' + attr('size') + ' value="' + esc(p.size || '') + '" /></label>' +
+        '<label>여유고리<input type="text" maxlength="20"' + attr('extra') + ' value="' + esc(p.extra || '') + '" /></label>' +
+        '<label class="order-check"><input type="checkbox"' + attr('deco') + (p.deco ? ' checked' : '') + ' />장식별도</label></div>' +
+    '</div>';
+  }
+
   function categorySelectHtml(p) {
     return '<select class="category-select" data-category-for="' + p.id + '" aria-label="품목 종류">' +
       '<option value=""' + (!p.category ? ' selected' : '') + '></option>' +
@@ -2912,7 +2988,7 @@
       findingHtml = '<span class="finding-note">/ <input type="checkbox" ' + (p.k18FindingIncluded ? 'checked' : '') + ' data-k18-toggle="' + p.id + '" />' +
         '<span style="opacity:' + (p.k18FindingIncluded ? 1 : 0.5) + '">K18 장식: ' + Number(p.k18FindingWeight).toFixed(3) + '돈</span></span>';
     }
-    var weightText = (p.content !== 'etc' && p.content !== 'stone' && p.content !== 'handicraft') ? (' / 중량: ' + fmtWeight(p.weight)) : '';
+    var weightText = (p.content !== 'etc' && p.content !== 'stone' && p.content !== 'handicraft' && (p.content !== 'silver' || p.weight > 0)) ? (' / 중량: ' + fmtWeight(p.weight)) : '';
 
     var origRow =
       '<div class="p-row ' + (origSelected ? 'highlighted' : '') + ' ' + (convSelected ? 'faded' : '') + '">' +
@@ -2941,8 +3017,9 @@
       '<div class="product-item-controls">' +
         '<div class="draw-wrap">' +
           '<canvas class="draw-canvas" width="150" height="70" data-canvas-for="' + p.id + '"></canvas>' +
-          categorySelectHtml(p) +
           '<input type="text" class="model-input" data-model-for="' + p.id + '" placeholder="모델명" maxlength="60" value="' + esc(p.model || '') + '" aria-label="모델명" />' +
+          categorySelectHtml(p) +
+          orderFieldsHtml(p) +
         '</div>' +
         '<div class="draw-side">' +
           '<button type="button" class="btn-clear-canvas" data-canvas-clear="' + p.id + '">지우기</button>' +
@@ -3108,6 +3185,7 @@
       '<div class="card card-details card-scale-up">' +
         '<div class="copy-btn-row">' +
           '<button class="btn" id="copyDetailsBtn">내역 복사</button>' +
+          '<button class="btn" id="orderCopyBtn">주문 내용</button>' +
           '<button class="btn" id="copyPurchaseBtn">매입 복사</button>' +
           '<button class="btn" id="dailyCopyBtn">일일 복사</button>' +
           '<button class="btn" id="weightCopyBtn">중량 복사</button>' +
@@ -3138,6 +3216,7 @@
     document.getElementById('addPurchaseBtn').addEventListener('click', addPurchaseItem);
     document.getElementById('addDepositBtn').addEventListener('click', addDepositItem);
     document.getElementById('copyDetailsBtn').addEventListener('click', handleCopyDetails);
+    document.getElementById('orderCopyBtn').addEventListener('click', handleOrderCopy);
     document.getElementById('copyPurchaseBtn').addEventListener('click', handleCopyPurchaseDetails);
     document.getElementById('dailyCopyBtn').addEventListener('click', handleDailyCopy);
     document.getElementById('weightCopyBtn').addEventListener('click', handleWeightCopy);
@@ -3186,6 +3265,17 @@
     });
     Array.prototype.forEach.call(root.querySelectorAll('[data-model-for]'), function (el) {
       el.addEventListener('input', function () { setProductModel(Number(el.dataset.modelFor), el.value); });
+    });
+    Array.prototype.forEach.call(root.querySelectorAll('[data-order-field]'), function (el) {
+      var field = el.dataset.orderField;
+      el.addEventListener(field === 'extra' || field === 'size' ? 'input' : 'change', function () {
+        setProductField(Number(el.dataset.orderId), field, el.type === 'checkbox' ? el.checked : el.value);
+      });
+      // 사이즈는 입력을 마치면 소수 첫째 자리로 맞춘다.
+      if (field === 'size') el.addEventListener('change', function () {
+        if (el.value !== '') el.value = Number(el.value).toFixed(1);
+        setProductField(Number(el.dataset.orderId), field, el.value);
+      });
     });
     Array.prototype.forEach.call(root.querySelectorAll('[data-category-for]'), function (el) {
       el.addEventListener('change', function () { setProductCategory(Number(el.dataset.categoryFor), el.value); });
