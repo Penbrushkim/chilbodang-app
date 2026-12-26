@@ -1633,7 +1633,8 @@
     var single = productCount === 1 && d.checkedTotalPurchaseAmount === 0 && d.checkedTotalDepositAmount === 0;
     var fullText = purchaseLines.concat(productLines, extraLines, single ? [rateLine] : [finalLine, rateLine]).join('\n');
     if (!fullText) { showToast('복사할 내역이 없습니다.'); return; }
-    var html = '<span style="color:#333333">' + fullText.split('\n').map(function (line) { return richLines[line] || esc(line); }).join('<br>') + '</span>';
+    // <br>로 이으면 붙여넣는 앱에서 줄 사이에 빈 줄이 생겨, 줄마다 블록으로 보낸다.
+    var html = fullText.split('\n').map(function (line) { return '<div style="margin:0;color:#333333">' + (richLines[line] || esc(line)) + '</div>'; }).join('');
     copyHtml(html, fullText, '일일 내역이 복사되었습니다.', '일일 내역 복사에 실패했습니다.');
   }
 
