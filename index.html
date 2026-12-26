@@ -1536,6 +1536,11 @@
     copyColored(lines, '#900C50', '중량이 복사되었습니다.', '중량 복사에 실패했습니다.');
   }
 
+  // 수공-중량 표기의 중량: 돈×100. 1돈 미만은 0을 붙여 세 자리로 맞춘다(중량이 없으면 0).
+  function fmtDailyWeight(weight) {
+    var n = Math.round(Number(weight) * 100);
+    return n > 0 ? String(n).padStart(3, '0') : String(n);
+  }
   function handleDailyCopy() {
     var sheet = activeSheet();
     var d = computeSheetDerived(sheet);
@@ -1545,9 +1550,11 @@
       return name + ' ' + item.finalWeightDon.toFixed(2) + '돈 ▷ ' + fmtThousand(item.totalPurchasePrice);
     });
 
-    var productLines = [];
+    var productLines = [], productCount = 0;
+    var richLines = {}; // 서식이 필요한 줄만: 일반 텍스트 → HTML
     (sheet.products || []).forEach(function (p, i) {
       if (p.selection === 'none') return;
+      productCount++;
       var pr = getProductItemPrices(p);
       var contentName = CONTENT_NAMES_DAILY[p.content] || String(p.content).toUpperCase();
       var laborThousands = Math.round(p.labor / 1000);
@@ -1557,18 +1564,28 @@
         if (p.content === 'k24' && p.k18FindingIncluded && Number(p.k18FindingWeight) > 0) {
           findingText = ' + K18장식 ' + Number(p.k18FindingWeight) + '돈';
         }
-        var weightMultiplier = Math.round(Number(p.weight) * 100);
+        var weightMultiplier = fmtDailyWeight(p.weight);
         line1 = contentName + ' ' + laborThousands + '-' + weightMultiplier + findingText;
         line2 = 'C' + fmtThousand(pr.standard) + ' ▷ M' + fmtThousand(pr.cash);
       } else if (p.selection === 'converted' && pr.converted) {
         var conv = pr.converted;
         var convName = conv.content.toUpperCase();
         var convLabor = Math.round(conv.labor / 1000);
-        var convWeightMultiplier = Math.round(Number(conv.weight) * 100);
+        var convWeightMultiplier = fmtDailyWeight(conv.weight);
         line1 = convName + ' ' + convLabor + '-' + convWeightMultiplier;
         line2 = 'C' + fmtThousand(conv.standard) + ' ▷ M' + fmtThousand(conv.cash);
       }
-      productLines.push((i + 1) + '- ' + line1, line2);
+      line1 = (i + 1) + '- ' + line1;
+      // K14 귀걸이는 함량에 품목을 붙여 색으로 표시한다.
+      var shownContent = p.selection === 'converted' && pr.converted ? pr.converted.content : p.content;
+      if (shownContent === 'k14' && p.category === '귀걸이') {
+        var head = (i + 1) + '- K14';
+        var rest = line1.slice(head.length);
+        line1 = head + p.category + rest;
+        richLines[line1] = (i + 1) + '- <span style="color:' + ORDER_CONTENT.k14[1] + '">K14</span>' +
+          '<span style="color:' + ORDER_CATEGORY_COLORS[p.category] + '">' + p.category + '</span>' + esc(rest);
+      }
+      productLines.push(line1, line2);
     });
 
     var finalLine;
@@ -1611,9 +1628,13 @@
     var rateLine = ['standard', 'cash', 'purchase'].map(function (field) {
       return ['k24', 'k18', 'k14'].map(function (k) { return fmtThousand(state.prices[k][field]); }).join(' ');
     }).join(' / ');
-    var fullText = purchaseLines.concat(productLines, extraLines, [finalLine, rateLine]).join('\n');
+    richLines[rateLine] = '<u><span style="color:#5DFEC3">' + esc(rateLine) + '</span></u>';
+    // 제품 1건에 매입·입금이 없으면 합계 줄은 제품 줄의 반복이라 뺀다.
+    var single = productCount === 1 && d.checkedTotalPurchaseAmount === 0 && d.checkedTotalDepositAmount === 0;
+    var fullText = purchaseLines.concat(productLines, extraLines, single ? [rateLine] : [finalLine, rateLine]).join('\n');
     if (!fullText) { showToast('복사할 내역이 없습니다.'); return; }
-    copyText(fullText, '일일 내역이 복사되었습니다.', '일일 내역 복사에 실패했습니다.');
+    var html = '<span style="color:#333333">' + fullText.split('\n').map(function (line) { return richLines[line] || esc(line); }).join('<br>') + '</span>';
+    copyHtml(html, fullText, '일일 내역이 복사되었습니다.', '일일 내역 복사에 실패했습니다.');
   }
 
   /* =========================================================
@@ -2504,7 +2525,7 @@
             '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="10.5" x2="15.4" y2="6.5"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/></svg>' +
             '<span>공유하기</span>' +
           '</button>' +
-          '<div class="head-meta"><div>' + todayString() + '</div><div>V4.7.3</div></div>' +
+          '<div class="head-meta"><div>' + todayString() + '</div><div>V4.7.4</div></div>' +
         '</div>' +
       '</div>' +
       '<div class="tabs-scroll"><div class="tabs" id="tabsRow"></div></div>' +
